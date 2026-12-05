@@ -20,6 +20,7 @@ hidden = [
     "openbb_yfinance.models.options_chains",
     "openbb_fred.models.series",
     "appln.selftest",
+    "appln.uitest",
     "appln.demo",
     "windows_toasts",
 ]

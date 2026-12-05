@@ -155,6 +155,12 @@
   }, 2000);
 
   $("#settingsbtn").addEventListener("click", async () => {
+    // Desktop app: ask pywebview for a real window. Browser (--serve): a popup.
+    if (window.pywebview && window.pywebview.api && window.pywebview.api.open_settings) {
+      try {
+        if (await window.pywebview.api.open_settings()) return;
+      } catch (e) { console.error(e); }
+    }
     const r = await api("/api/open_settings", {});
     if (!(r.status === 200 && r.data.opened)) {
       window.open("/settings", "appln-settings", "width=420,height=380,resizable=no");

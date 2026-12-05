@@ -59,6 +59,20 @@ jobs:
           $failed = $r.online.PSObject.Properties | Where-Object { $_.Value -like 'FAILED*' }
           foreach ($f in $failed) { Write-Host "::warning::live data check $($f.Name): $($f.Value)" }
 
+      - name: UI test (real windows; settings button)
+        env:
+          APPLN_DATA_DIR: ${{ runner.temp }}\appln-uitest
+        run: |
+          $p = Start-Process -FilePath dist\APPLN\APPLN.exe -ArgumentList "--uitest uitest.json" -PassThru
+          if (-not $p.WaitForExit(180000)) { Stop-Process -Id $p.Id -Force; Write-Host "timed out" }
+          if (-not (Test-Path uitest.json)) {
+            Get-Content "${{ runner.temp }}\appln-uitest\appln.log" -ErrorAction SilentlyContinue
+            throw "UI test wrote no report"
+          }
+          Get-Content uitest.json
+          $r = Get-Content uitest.json | ConvertFrom-Json
+          if (-not $r.ok) { throw "UI test failed" }
+
       - name: Start-up time (window-less, demo data)
         env:
           APPLN_DATA_DIR: ${{ runner.temp }}\appln-start
@@ -95,6 +109,7 @@ jobs:
           path: |
             apps/appln/dist/APPLN-Setup.exe
             apps/appln/selftest.json
+            apps/appln/uitest.json
 
       - name: Publish GitHub Release
         if: github.ref_type == 'tag'

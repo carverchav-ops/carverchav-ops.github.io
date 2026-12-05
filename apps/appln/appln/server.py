@@ -7,6 +7,7 @@ served pages, so other web pages open on the same computer cannot use it.
 from __future__ import annotations
 
 import json
+import logging
 import mimetypes
 import re
 import secrets
@@ -52,6 +53,7 @@ class App:
         self.version = 0  # bumped when settings / alerts / watchlist change
         self.on_change = []          # callbacks(kind) — e.g. push into the window
         self.on_open_settings = None  # set by the desktop shell
+        self.page_hits: list[str] = []  # page loads, for the UI test
         self._lock = threading.Lock()
 
     def changed(self, kind: str) -> None:
@@ -108,12 +110,22 @@ def make_handler(app: App):
                                            "img-src 'self' data:; connect-src 'self'",
             })
 
-        def _body(self) -> dict:
+        def _read_body(self) -> None:
+            """Read the whole request body up front.
+
+            Connections are kept alive, so an unread body would be taken as
+            the start of the next request on the same connection.
+            """
             n = int(self.headers.get("Content-Length") or 0)
             if n > 100_000:
-                raise BadRequest("too large")
+                self.close_connection = True
+                self._raw = b""
+                return
+            self._raw = self.rfile.read(n) if n else b""
+
+        def _body(self) -> dict:
             try:
-                return json.loads(self.rfile.read(n) or b"{}")
+                return json.loads(self._raw or b"{}")
             except json.JSONDecodeError:
                 raise BadRequest("bad json")
 
@@ -134,6 +146,7 @@ def make_handler(app: App):
             except TimeoutError:
                 self._json(503, {"error": "unavailable", "retry_in": 5})
             except Exception as e:  # never let one panel take the app down
+                logging.getLogger("appln").exception("API error on %s", self.path)
                 self._json(503, {"error": "unavailable", "retry_in": 5, "detail": type(e).__name__})
 
         # ---- GET -----------------------------------------------------
@@ -142,8 +155,10 @@ def make_handler(app: App):
             q = parse_qs(url.query)
             p = url.path
             if p in ("/", "/index.html"):
+                app.page_hits.append("/")
                 return self._page("index.html")
             if p in ("/settings", "/settings.html"):
+                app.page_hits.append("/settings")
                 return self._page("settings.html")
             if p.startswith("/static/"):
                 name = p[len("/static/"):]
@@ -187,6 +202,7 @@ def make_handler(app: App):
 
         # ---- POST ----------------------------------------------------
         def do_POST(self) -> None:
+            self._read_body()
             p = urlparse(self.path).path
 
             def settings():
@@ -244,8 +260,7 @@ def make_handler(app: App):
 
             def open_settings():
                 if app.on_open_settings:
-                    app.on_open_settings()
-                    return {"opened": True}
+                    return {"opened": bool(app.on_open_settings())}
                 return {"opened": False}
 
             routes = {"/api/settings": settings, "/api/watchlist": watchlist, "/api/alerts": alerts,

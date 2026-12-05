@@ -179,6 +179,18 @@ class ServerTest(unittest.TestCase):
                 with self.assertRaises(urllib.error.HTTPError) as e:
                     get("/api/quote?symbol=" + "A" * 40)
                 self.assertEqual(e.exception.code, 400)
+                # A POST whose body the handler ignores must not break the next
+                # request on the same keep-alive connection.
+                import http.client
+                conn = http.client.HTTPConnection("127.0.0.1", httpd.server_address[1])
+                conn.request("POST", "/api/open_settings", body="{}",
+                             headers={"X-APPLN-Token": app.token, "Content-Type": "application/json"})
+                self.assertEqual(conn.getresponse().read(), b'{"opened": false}')
+                conn.request("GET", "/settings")
+                resp = conn.getresponse()
+                self.assertEqual(resp.status, 200)
+                self.assertIn(b"APPLN settings", resp.read())
+                conn.close()
             finally:
                 httpd.shutdown()
 
