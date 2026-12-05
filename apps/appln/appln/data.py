@@ -247,7 +247,10 @@ def to_rows(result: Any) -> list[dict]:
             elif isinstance(r, dict):
                 out.append(r)
         return out
-    d = result.model_dump() if hasattr(result, "model_dump") else dict(result)
+    d = result.model_dump() if hasattr(result, "model_dump") else result
+    if isinstance(d, list):  # some models dump straight to records
+        return [r for r in d if isinstance(r, dict)]
+    d = dict(d)
     lists = {k: v for k, v in d.items() if isinstance(v, list)}
     if not lists:
         return [d]

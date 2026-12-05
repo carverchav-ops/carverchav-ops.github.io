@@ -91,6 +91,12 @@ class ShapeTest(unittest.TestCase):
         self.assertEqual(data.to_rows(Columnar()),
                          [{"strike": 1, "underlying_symbol": "X"}, {"strike": 2, "underlying_symbol": "X"}])
 
+    def test_record_dump_rows(self):
+        class Records:
+            def model_dump(self):
+                return [{"strike": 1}, {"strike": 2}]
+        self.assertEqual(data.to_rows(Records()), [{"strike": 1}, {"strike": 2}])
+
     def test_clean_nan(self):
         self.assertEqual(data.clean({"a": float("nan"), "b": [1.5]}), {"a": None, "b": [1.5]})
 
