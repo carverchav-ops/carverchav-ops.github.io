@@ -12,7 +12,7 @@ python scripts/art/build.py all
 
 | stage     | what it does |
 |-----------|--------------|
-| `catalog` | For each artist in `artists.txt`, every Wikidata item with that creator that is a painting or sculpture (frescoes, murals, drawings and prints excluded). |
+| `catalog` | For each artist in `artists.txt`, every Wikidata item with that creator that is a painting or sculpture (frescoes, murals, drawings, prints, monograms and signatures excluded). |
 | `facts`   | Title, date, medium/material, size, location and movement for each work, plus labels for the things they refer to. |
 | `commons` | Thumbnail (330px) and page image (1280px) URLs, and the author and license for the photo credit. |
 | `render`  | Writes `art/index.html`, one page per artist and work, `search-index.json`, CSS and JS. Pages no longer produced are deleted. |
@@ -22,8 +22,8 @@ only fetches what's new, and a crashed run picks up where it stopped. Use
 `--refresh` on `catalog` to re-query artists already cached. To rebuild data
 from scratch, delete `.art-cache/`.
 
-Each artist shows their 100 most popular works: ranked by how many Wikipedia
-language editions have an article on the work, then whether it has an image.
+Each artist shows their 100 most popular works that have an image, ranked by
+how many Wikipedia language editions have an article on the work.
 `--max-works N` changes the cap (`0` = every work).
 
 Options: `--only Q5598` (repeatable) limits a stage to some artists. Rendering

@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ artist.name }} — Art — carver.click{% endblock %}
+{% block crumbs %} / {{ artist.name }}{% endblock %}
 {% block main %}
 <h1>{{ artist.name }}</h1>
 <p class="count">{{ works|length }} work{{ "" if works|length == 1 else "s" }}</p>

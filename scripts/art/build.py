@@ -22,7 +22,7 @@ import wikidata  # noqa: E402
 from cache import ROOT, Cache  # noqa: E402
 
 ARTISTS_FILE = os.path.join(ROOT, "artists.txt")
-MAX_WORKS = 100  # per artist: the most popular works (Wikipedia languages, then has image)
+MAX_WORKS = 100  # per artist: the most popular works that have an image
 OUT_DIR = os.path.join(ROOT, "art")
 
 
@@ -74,14 +74,16 @@ def stage_catalog(c, args):
 
 
 def selected(c, artist, limit):
-    """The artist's works to publish: {work: kind}, at most `limit`, most
-    popular first (sitelinks, then having an image, then oldest item)."""
+    """The artist's works to publish: {work: kind}. Only works with an
+    image; at most `limit` (0 = no cap), most popular first (Wikipedia
+    sitelinks, then oldest item)."""
     cat = c.get("catalog", artist) or {}
-    if not limit:
-        return cat
     pop = c.get("popularity", artist) or {}
-    order = sorted(cat, key=lambda w: (-pop.get(w, [0, False])[0], not pop.get(w, [0, False])[1], int(w[1:])))
-    return {w: cat[w] for w in order[:limit]}
+    with_image = [w for w in cat if pop.get(w, [0, False])[1]]
+    order = sorted(with_image, key=lambda w: (-pop[w][0], int(w[1:])))
+    if limit:
+        order = order[:limit]
+    return {w: cat[w] for w in order}
 
 
 def _all_works(c, args):
@@ -146,6 +148,9 @@ def assemble(c, only, limit):
         works = []
         for q, kind in cat.items():
             e = c.get("entity", q)
+            fname = facts.image(e) if e else None
+            if not fname or not c.get("commons", fname):
+                continue  # only publish works with a usable image
             if e and kind == "painting" and died is not None:
                 early = facts.earliest_year(e)
                 if early is not None and early > died:

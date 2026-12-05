@@ -8,7 +8,8 @@ API = "https://www.wikidata.org/w/api.php"
 PAINTING = "Q3305213"
 SCULPTURE = "Q860861"
 # Things the PRD excludes even when they are also typed as painting/sculpture.
-EXCLUDED_TYPES = ["Q134194", "Q22669139", "Q93184", "Q11060274", "Q219423"]  # fresco, fresco painting, drawing, print, mural
+# fresco, fresco painting, drawing, print, mural, monogram, signature
+EXCLUDED_TYPES = ["Q134194", "Q22669139", "Q93184", "Q11060274", "Q219423", "Q168346", "Q1373131"]
 FRESCO_TECHNIQUE = "Q134194"
 
 # Properties kept from each work entity (claims are trimmed to these).
