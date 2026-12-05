@@ -2,7 +2,3 @@
 .venv/
 __pycache__/
 artists.draft.txt
-apps/appln/dist/
-apps/appln/build/
-apps/appln/selftest.json
-apps/appln/uitest.json
