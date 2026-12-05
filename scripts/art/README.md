@@ -22,6 +22,10 @@ only fetches what's new, and a crashed run picks up where it stopped. Use
 `--refresh` on `catalog` to re-query artists already cached. To rebuild data
 from scratch, delete `.art-cache/`.
 
+Each artist shows their 100 most popular works: ranked by how many Wikipedia
+language editions have an article on the work, then whether it has an image.
+`--max-works N` changes the cap (`0` = every work).
+
 Options: `--only Q5598` (repeatable) limits a stage to some artists. Rendering
 with `--only` doesn't delete other pages.
 

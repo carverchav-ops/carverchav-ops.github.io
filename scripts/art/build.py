@@ -22,6 +22,7 @@ import wikidata  # noqa: E402
 from cache import ROOT, Cache  # noqa: E402
 
 ARTISTS_FILE = os.path.join(ROOT, "artists.txt")
+MAX_WORKS = 100  # per artist: the most popular works (Wikipedia languages, then has image)
 OUT_DIR = os.path.join(ROOT, "art")
 
 
@@ -57,13 +58,14 @@ def stage_draft_artists(c, args):
 
 def stage_catalog(c, args):
     for a in read_artists(args.only):
-        if c.has("catalog", a) and not args.refresh:
+        if c.has("catalog", a) and c.has("popularity", a) and not args.refresh:
             continue
         t = time.time()
-        works, fresco = wikidata.works_with_types(a)
+        works, fresco, pop = wikidata.works_with_types(a)
         types = set().union(*works.values()) if works else set()
         tc = wikidata.classify_types(types, c)
         cat = wikidata.classify_works(works, fresco, tc)
+        c.put("popularity", a, {w: pop[w] for w in cat})
         c.put("catalog", a, cat)
         log(f"catalog {a}: {len(cat)} works ({sum(k == 'sculpture' for k in cat.values())} sculptures) in {time.time() - t:.0f}s")
     need = c.missing("artist", read_artists(args.only))
@@ -71,16 +73,27 @@ def stage_catalog(c, args):
         c.put_many("artist", wikidata.get_entities(need).items())
 
 
-def _all_works(c, only):
+def selected(c, artist, limit):
+    """The artist's works to publish: {work: kind}, at most `limit`, most
+    popular first (sitelinks, then having an image, then oldest item)."""
+    cat = c.get("catalog", artist) or {}
+    if not limit:
+        return cat
+    pop = c.get("popularity", artist) or {}
+    order = sorted(cat, key=lambda w: (-pop.get(w, [0, False])[0], not pop.get(w, [0, False])[1], int(w[1:])))
+    return {w: cat[w] for w in order[:limit]}
+
+
+def _all_works(c, args):
     out = {}
-    for a in read_artists(only):
-        for w, k in (c.get("catalog", a) or {}).items():
+    for a in read_artists(args.only):
+        for w, k in selected(c, a, args.max_works).items():
             out.setdefault(w, k)
     return out
 
 
 def stage_facts(c, args):
-    works = list(_all_works(c, args.only))
+    works = list(_all_works(c, args))
     need = c.missing("entity", works)
     log(f"facts: {len(works) - len(need)} cached, {len(need)} to fetch")
     for i in range(0, len(need), 500):
@@ -99,7 +112,7 @@ def stage_facts(c, args):
 
 def stage_commons(c, args):
     files = set()
-    for q in _all_works(c, args.only):
+    for q in _all_works(c, args):
         e = c.get("entity", q)
         if e and facts.image(e):
             files.add(facts.image(e))
@@ -119,11 +132,11 @@ def _scaled(info, width):
     return width, round(h * width / w)
 
 
-def assemble(c, only):
+def assemble(c, only, limit):
     artists = []
     for a in read_artists(only):
         ae = c.get("artist", a)
-        cat = c.get("catalog", a)
+        cat = selected(c, a, limit) if c.has("catalog", a) else None
         if not ae or cat is None:
             log(f"render: skipping {a} (not fetched yet)")
             continue
@@ -186,7 +199,7 @@ def assemble(c, only):
 
 
 def stage_render(c, args):
-    site = assemble(c, args.only)
+    site = assemble(c, args.only, args.max_works)
     n = sum(len(a["works"]) for a in site["artists"])
     log(f"render: {len(site['artists'])} artists, {n} works")
     render.render(site, OUT_DIR, prune=not args.only, log=log)
@@ -202,6 +215,8 @@ def main():
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("stage", choices=["draft-artists", "all", *STAGES])
     p.add_argument("--only", action="append", metavar="QID", help="limit to these artists (repeatable)")
+    p.add_argument("--max-works", type=int, default=MAX_WORKS,
+                   help=f"most popular works per artist to publish (default {MAX_WORKS}; 0 = all)")
     p.add_argument("--refresh", action="store_true", help="catalog: re-query even if cached")
     p.add_argument("--min-links", type=int, default=40, help="draft-artists: sitelink threshold")
     args = p.parse_args()

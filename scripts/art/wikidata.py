@@ -52,23 +52,26 @@ SELECT ?p ?pLabel ?links ?birth WHERE {{
 
 
 def works_with_types(artist_qid):
-    """{work_qid: set(P31 type qids)} for everything with creator = artist,
-    plus the set of works whose material or technique is fresco/mural."""
+    """For everything with creator = artist: ({work: set(P31 types)},
+    set of works whose material or technique is fresco/mural,
+    {work: [sitelink count, has image]})."""
     rows = sparql(f"""
-SELECT ?work ?type ?tech WHERE {{
-  ?work wdt:P170 wd:{artist_qid} ; wdt:P31 ?type .
+SELECT ?work ?type ?tech ?links ?img WHERE {{
+  ?work wdt:P170 wd:{artist_qid} ; wdt:P31 ?type ; wikibase:sitelinks ?links .
+  BIND(EXISTS {{ ?work wdt:P18 ?i }} AS ?img)
   OPTIONAL {{
     ?work wdt:P186|wdt:P2079 ?tech . ?tech rdfs:label ?tl .
     FILTER(LANG(?tl) = "en" && (CONTAINS(LCASE(?tl), "fresco") || CONTAINS(LCASE(?tl), "mural")))
   }}
 }}""")
-    works, fresco = {}, set()
+    works, fresco, pop = {}, set(), {}
     for b in rows:
         w = qid(b["work"]["value"])
         works.setdefault(w, set()).add(qid(b["type"]["value"]))
+        pop[w] = [int(b["links"]["value"]), b["img"]["value"] in ("true", "1")]
         if "tech" in b:
             fresco.add(w)
-    return works, fresco
+    return works, fresco, pop
 
 
 ROOTS = {PAINTING: "painting", SCULPTURE: "sculpture", **{q: "excluded" for q in EXCLUDED_TYPES}}
