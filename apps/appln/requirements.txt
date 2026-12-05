@@ -1,0 +1,8 @@
+# Runtime
+openbb-core==2.0.1
+openbb-yfinance==2.1.0
+openbb-fred==2.0.0
+openbb-sec==2.0.0
+openbb-cboe==2.0.0
+pywebview==6.2.1
+windows-toasts==1.4.0; sys_platform == "win32"

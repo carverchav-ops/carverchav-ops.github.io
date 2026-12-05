@@ -1,0 +1,126 @@
+/* APPLN — browser-default look, circa 1999. No gradients, shadows,
+   rounded corners or icon fonts. */
+
+:root {
+  --bg: #ffffff;
+  --fg: #000000;
+  --muted: #555555;
+  --link: #0000ee;
+  --visited: #551a8b;
+  --up: #007000;
+  --down: #cc0000;
+  --rule: #808080;
+  --hi: #ffffcc;
+  --err: #cc0000;
+  --grid: #e4e4e4;
+  --c1: #0000cc; --c2: #b35900; --c3: #7a1fa2; --c4: #007a7a; --c5: #8a5a00; --c6: #666666;
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  --bg: #000000;
+  --fg: #c8c8c8;
+  --muted: #a8a8a8;
+  --link: #99ccff;
+  --visited: #c8a8ff;
+  --up: #55cc55;
+  --down: #ff7777;
+  --rule: #707070;
+  --hi: #262600;
+  --err: #ff7777;
+  --grid: #262626;
+  --c1: #7fb2ff; --c2: #ffaa55; --c3: #d79cff; --c4: #55d4d4; --c5: #e0c060; --c6: #b0b0b0;
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body {
+  margin: 0;
+  padding: 6px 8px 0 8px;
+  box-sizing: border-box;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 14px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+a { color: var(--link); }
+a:visited { color: var(--visited); }
+a.cmdlink:visited, #wl a:visited, .tabs a:visited, .crumbs a:visited { color: var(--link); }
+hr { margin: 4px 0; }
+h1, h2, h3 { font-weight: bold; }
+h2 { font-size: 18px; margin: 4px 0 6px; }
+h3 { font-size: 15px; margin: 4px 0 4px; }
+small, .muted { color: var(--muted); }
+table { border-collapse: separate; font-size: 13px; }
+table[border] { border-color: var(--rule); }
+table[border] td, table[border] th { border-color: var(--rule); }
+th { text-align: left; }
+td.n, th.n { text-align: right; white-space: nowrap; }
+.up { color: var(--up); }
+.down { color: var(--down); }
+.err { color: var(--err); font-weight: bold; }
+.delayed { color: var(--down); font-size: 11px; font-weight: bold; }
+tr.itm td { background: var(--hi); }
+input, select, button { font-size: 13px; }
+
+/* header */
+#top { border: 0; border-collapse: collapse; width: 100%; }
+#top td { vertical-align: middle; padding: 0 6px 0 0; }
+#logo { color: var(--fg); display: block; }
+#name { font-size: 26px; font-weight: bold; margin: 0; letter-spacing: 1px; }
+#tagline { font-style: italic; color: var(--muted); }
+#cmdcell { width: 100%; padding-left: 16px !important; }
+#cmd { width: 60%; max-width: 420px; font-family: "Courier New", Courier, monospace; font-size: 14px; text-transform: uppercase; }
+#cmdmsg { margin-left: 8px; }
+.crumbs { font-size: 13px; margin: 2px 0 0; }
+
+/* three columns */
+#main {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 360px minmax(0, 1fr) 280px;
+  gap: 0;
+}
+#main.nonews { grid-template-columns: 360px minmax(0, 1fr); }
+#main.nonews #right { display: none; }
+.col { min-height: 0; overflow: auto; padding: 0 8px 8px; }
+#left { padding-left: 0; border-right: 1px solid var(--rule); }
+#right { border-left: 1px solid var(--rule); padding-right: 0; }
+#center { display: flex; flex-direction: column; }
+#center > .page { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#center .scroll { overflow: auto; flex: 1; min-height: 0; }
+
+#wl { width: 100%; font-size: 12px; }
+.tabs label { white-space: nowrap; }
+#wl td { white-space: nowrap; }
+#news ol, ol.news { margin: 0; padding-left: 22px; }
+ol.news li { margin-bottom: 5px; }
+
+/* chart */
+.chartbox { position: relative; flex: 1; min-height: 240px; }
+.chartbox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.legend span { margin-right: 8px; white-space: nowrap; }
+.tabs { margin: 2px 0; }
+.tabs b { padding: 0 1px; }
+#readout { font-family: "Courier New", Courier, monospace; font-size: 12px; min-height: 15px; }
+
+.curvebox { position: relative; height: 230px; max-width: 640px; }
+.curvebox canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.spark { width: 120px; height: 22px; vertical-align: middle; }
+
+.keybox { border: 1px solid var(--rule); padding: 8px 10px; max-width: 520px; }
+th.sort { cursor: pointer; text-decoration: underline; color: var(--link); }
+fieldset { margin: 0 0 8px; }
+
+@media (max-width: 900px) {
+  body { overflow: auto; height: auto; min-height: 100%; }
+  #main, #main.nonews { display: block; }
+  .col { overflow: visible; padding: 0 0 8px; border: 0 !important; }
+  #center .scroll { overflow: visible; }
+  .chartbox { height: 420px; flex: none; }
+  #cmd { width: 100%; }
+  #top td:first-child + td { white-space: nowrap; }
+}

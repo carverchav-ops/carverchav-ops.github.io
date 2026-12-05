@@ -1,0 +1,105 @@
+# Builds APPLN-Setup.exe on Windows. Push a tag like `appln-v0.1.0` to
+# publish it as a GitHub Release; run it by hand to just build and test.
+name: APPLN build
+
+on:
+  push:
+    tags: ["appln-v*"]          # path filters are not applied to tag pushes
+    branches: ["**"]
+    paths: ["apps/appln/**", ".github/workflows/appln-release.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: apps/appln
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller==6.22.3
+
+      - name: Unit tests
+        env:
+          APPLN_DATA_DIR: ${{ runner.temp }}\appln-test
+        run: python -m unittest discover -v tests
+
+      - name: Version
+        id: ver
+        run: |
+          if ("${{ github.ref_type }}" -eq "tag") { $v = "${{ github.ref_name }}" -replace '^appln-v','' }
+          else { $v = (Select-String -Path appln\__init__.py -Pattern '__version__ = "(.+)"').Matches[0].Groups[1].Value }
+          "version=$v" >> $env:GITHUB_OUTPUT
+          Write-Host "APPLN $v"
+
+      - name: Freeze with PyInstaller
+        run: pyinstaller --noconfirm --distpath dist --workpath build packaging/appln.spec
+
+      - name: Self-test the frozen app (imports + live data)
+        env:
+          APPLN_DATA_DIR: ${{ runner.temp }}\appln-selftest
+        run: |
+          $p = Start-Process -FilePath dist\APPLN\APPLN.exe -ArgumentList "--selftest selftest.json --online" -Wait -PassThru
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { throw "self-test failed (exit $($p.ExitCode))" }
+          $r = Get-Content selftest.json | ConvertFrom-Json
+          $failed = $r.online.PSObject.Properties | Where-Object { $_.Value -like 'FAILED*' }
+          foreach ($f in $failed) { Write-Host "::warning::live data check $($f.Name): $($f.Value)" }
+
+      - name: Start-up time (window-less, demo data)
+        env:
+          APPLN_DATA_DIR: ${{ runner.temp }}\appln-start
+        run: |
+          $sw = [Diagnostics.Stopwatch]::StartNew()
+          $p = Start-Process -FilePath dist\APPLN\APPLN.exe -ArgumentList "--serve --demo --port 8799" -PassThru
+          $up = $false
+          while ($sw.Elapsed.TotalSeconds -lt 30 -and -not $up) {
+            try { Invoke-WebRequest -UseBasicParsing http://127.0.0.1:8799/ -TimeoutSec 1 | Out-Null; $up = $true } catch { Start-Sleep -Milliseconds 100 }
+          }
+          $sw.Stop()
+          Stop-Process -Id $p.Id -Force
+          if (-not $up) { throw "server never came up" }
+          Write-Host ("Server up after {0:N2} s" -f $sw.Elapsed.TotalSeconds)
+          "### Start-up: server answered after $([math]::Round($sw.Elapsed.TotalSeconds,2)) s" >> $env:GITHUB_STEP_SUMMARY
+
+      - name: Build installer (Inno Setup)
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" }
+          & $iscc /Qp "/DAppVersion=${{ steps.ver.outputs.version }}" packaging\installer.iss
+          if ($LASTEXITCODE -ne 0) { throw "ISCC failed" }
+
+      - name: Check size (< 150 MB)
+        run: |
+          $mb = (Get-Item dist\APPLN-Setup.exe).Length / 1MB
+          Write-Host ("APPLN-Setup.exe is {0:N1} MB" -f $mb)
+          "### APPLN-Setup.exe: $([math]::Round($mb,1)) MB" >> $env:GITHUB_STEP_SUMMARY
+          if ($mb -ge 150) { throw "installer is over 150 MB" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: APPLN-Setup
+          path: |
+            apps/appln/dist/APPLN-Setup.exe
+            apps/appln/selftest.json
+
+      - name: Publish GitHub Release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $notes = "APPLN ${{ steps.ver.outputs.version }} for Windows 10 and 11. Download APPLN-Setup.exe and run it. Windows SmartScreen may warn that the app is unrecognised because it is not code-signed: click More info, then Run anyway."
+          gh release create "${{ github.ref_name }}" dist/APPLN-Setup.exe --title "APPLN ${{ steps.ver.outputs.version }}" --notes "$notes" --latest
