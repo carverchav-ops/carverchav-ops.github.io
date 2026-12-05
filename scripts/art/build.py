@@ -112,17 +112,46 @@ def stage_facts(c, args):
         c.put_many("label", wikidata.get_labels(need).items())
 
 
-def stage_commons(c, args):
-    files = set()
-    for q in _all_works(c, args):
-        e = c.get("entity", q)
-        if e and facts.image(e):
-            files.add(facts.image(e))
-    need = c.missing("commons", files)
+def image_for(c, e):
+    """(filename, Commons info) to show for a work, or (None, None).
+    Uses the Wikidata image; if Wikimedia can't thumbnail it (file too
+    large), the lead image of the work's English Wikipedia article."""
+    f = facts.image(e)
+    info = c.get("commons", f) if f else None
+    if commons.usable(info):
+        return f, info
+    if e.get("enwiki"):
+        alt = c.get("pageimage", e["enwiki"])
+        if alt and alt.replace("_", " ") != (f or "").replace("_", " "):
+            ainfo = c.get("commons", alt)
+            if commons.usable(ainfo):
+                return alt, ainfo
+    return None, None
+
+
+def _fetch_commons(c, files):
+    # Entries cached before file sizes were recorded are fetched again.
+    need = [f for f in files if not c.has("commons", f) or "size" not in (c.get("commons", f) or {"size": 0})]
     log(f"commons: {len(files) - len(need)} cached, {len(need)} to fetch")
     for i in range(0, len(need), 500):
         c.put_many("commons", commons.imageinfo(need[i:i + 500]).items())
         log(f"  {min(i + 500, len(need))}/{len(need)}")
+
+
+def stage_commons(c, args):
+    entities = [c.get("entity", q) for q in _all_works(c, args)]
+    entities = [e for e in entities if e]
+    _fetch_commons(c, {facts.image(e) for e in entities if facts.image(e)})
+    # Fallback for images Wikimedia can't thumbnail.
+    titles = {e["enwiki"] for e in entities
+              if e.get("enwiki") and not commons.usable(c.get("commons", facts.image(e)) if facts.image(e) else None)}
+    if titles:
+        need = c.missing("pageimage", titles)
+        log(f"commons: {len(titles)} works need a fallback image, {len(need)} Wikipedia lookups")
+        if need:
+            c.put_many("pageimage", commons.page_images(need).items())
+        alts = {c.get("pageimage", t) for t in titles} - {None}
+        _fetch_commons(c, alts)
 
 
 def _scaled(info, width):
@@ -148,9 +177,9 @@ def assemble(c, only, limit):
         works = []
         for q, kind in cat.items():
             e = c.get("entity", q)
-            fname = facts.image(e) if e else None
-            if not fname or not c.get("commons", fname):
-                continue  # only publish works with a usable image
+            fname, _ = image_for(c, e) if e else (None, None)
+            if not fname:
+                continue  # only publish works with an image Wikimedia can serve
             if e and kind == "painting" and died is not None:
                 early = facts.earliest_year(e)
                 if early is not None and early > died:
@@ -164,8 +193,7 @@ def assemble(c, only, limit):
         for q, kind, e in works:
             title = facts.title(e) or "Untitled"
             year, sort_year = facts.date(e)
-            fname = facts.image(e)
-            info = c.get("commons", fname) if fname else None
+            fname, info = image_for(c, e)
             credit = None
             if info:
                 credit = ", ".join(x for x in (info.get("author"), info.get("license")) if x) or None
