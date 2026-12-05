@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="color-scheme" content="light">
+<title>Art — carver.click</title>
+<link rel="stylesheet" href="/art/style.css">
+<script src="/art/search.js" defer></script></head>
+<body>
+<header class="top"><a href="/">carver.click</a> / <a href="/art/">Art</a></header>
+<main>
+<h1>Art</h1>
+<div class="search" id="search" hidden>
+  <label for="q" class="visually-hidden">Search artists and works</label>
+  <input id="q" type="search" placeholder="Search artists and works" autocomplete="off" spellcheck="false"
+         role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
+  <ul id="suggestions" role="listbox" hidden></ul>
+  <p id="noresult" hidden>No artist or painting found</p>
+</div>
+<ul class="grid">
+</ul>
+</main>
+<footer>Data from <a href="https://www.wikidata.org/">Wikidata</a>. Images from <a href="https://commons.wikimedia.org/">Wikimedia Commons</a>.</footer>
+</body>
+</html>
