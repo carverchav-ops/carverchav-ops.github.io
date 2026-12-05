@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ artist.name }} — Art — carver.click{% endblock %}
+{% block main %}
+<h1>{{ artist.name }}</h1>
+<p class="count">{{ works|length }} work{{ "" if works|length == 1 else "s" }}</p>
+<ul class="grid">
+{% for w in works %}
+  <li><a href="/art/{{ artist.slug }}/{{ w.slug }}/">
+    {% if w.thumb %}<img src="{{ w.thumb }}" alt="{{ w.title }}" loading="lazy">{% else %}<span class="noimg"></span>{% endif %}
+    <span class="name">{{ w.title }}</span>{% if w.year %}<span class="year">{{ w.year }}</span>{% endif %}</a></li>
+{% endfor %}
+</ul>
+{% endblock %}

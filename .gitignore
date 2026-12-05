@@ -1,0 +1,4 @@
+.art-cache/
+.venv/
+__pycache__/
+artists.draft.txt

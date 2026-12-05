@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ w.title }} — {{ artist.name }} — carver.click{% endblock %}
+{% block crumbs %} / <a href="/art/{{ artist.slug }}/">{{ artist.name }}</a>{% endblock %}
+{% block main %}
+<h1>{{ w.title }}</h1>
+<div class="work">
+  <figure>
+  {% if w.image %}
+    <a href="{{ w.original }}"><img src="{{ w.image }}" alt="{{ w.title }}"{% if w.width and w.height %} width="{{ w.width }}" height="{{ w.height }}"{% endif %}></a>
+    {% if w.credit %}<figcaption>Photo: {{ w.credit }}</figcaption>{% endif %}
+  {% else %}
+    <span class="noimg"></span>
+  {% endif %}
+  </figure>
+  <dl class="facts">
+  {% for k, v in w.facts %}
+    <dt>{{ k }}</dt><dd>{% if k == "Artist" %}<a href="/art/{{ artist.slug }}/">{{ v }}</a>{% else %}{{ v }}{% endif %}</dd>
+  {% endfor %}
+  </dl>
+</div>
+{% endblock %}
