@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Art — carver.click{% endblock %}
+{% block head %}<script src="/art/search.js" defer></script>{% endblock %}
+{% block main %}
+<h1>Art</h1>
+<div class="search" id="search" hidden>
+  <label for="q" class="visually-hidden">Search artists and works</label>
+  <input id="q" type="search" placeholder="Search artists and works" autocomplete="off" spellcheck="false"
+         role="combobox" aria-expanded="false" aria-controls="suggestions" aria-autocomplete="list">
+  <ul id="suggestions" role="listbox" hidden></ul>
+  <p id="noresult" hidden>No artist or painting found</p>
+</div>
+<ul class="grid">
+{% for a in artists %}
+  <li><a href="/art/{{ a.slug }}/">
+    {% if a.thumb %}<img src="{{ a.thumb }}" alt="{{ a.thumb_alt }}" loading="lazy">{% else %}<span class="noimg"></span>{% endif %}
+    <span class="name">{{ a.name }}</span></a></li>
+{% endfor %}
+</ul>
+{% endblock %}
