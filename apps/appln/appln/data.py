@@ -125,6 +125,7 @@ FETCHERS = {
     "screener": ("openbb_yfinance", "models.equity_screener", "YFinanceEquityScreenerFetcher"),
     "filings": ("openbb_sec", "models.company_filings", "SecCompanyFilingsFetcher"),
     "options": ("openbb_cboe", "models.options_chains", "CboeOptionsChainsFetcher"),
+    "options_yf": ("openbb_yfinance", "models.options_chains", "YFinanceOptionsChainsFetcher"),
     "fred": ("openbb_fred", "models.series", "FredSeriesFetcher"),
 }
 
@@ -586,9 +587,15 @@ class Provider:
 
     # ---- options -----------------------------------------------------
     async def options(self, symbol: str, expiry: str | None) -> dict:
-        rows = await self.cache.get(f"opt:{symbol}", TTL["options"],
-                                    lambda: self._fetch("options", {"symbol": symbol}))
+        rows = await self.cache.get(f"opt:{symbol}", TTL["options"], lambda: self._chain(symbol))
         return clean(shape_chain(symbol, rows, expiry))
+
+    async def _chain(self, symbol: str) -> list[dict]:
+        # CBOE first; it sometimes refuses requests (403), so fall back to yfinance.
+        try:
+            return await self._fetch("options", {"symbol": symbol})
+        except Exception:
+            return await self._fetch("options_yf", {"symbol": symbol})
 
 
 # ---------------------------------------------------------------------------

@@ -56,6 +56,7 @@ def run(report_path: str, online: bool) -> int:
             "earnings": lambda: prov.fundamentals("earnings", "AAPL", "annual"),
             "filings": lambda: prov.fundamentals("filings", "AAPL", "annual"),
             "options": lambda: prov.options("AAPL", None),
+            "options_yfinance_only": lambda: prov._fetch("options_yf", {"symbol": "AAPL"}),
             "screener": lambda: prov.screener({"mktcap_min": 1e11}),
         }
         for name, make in checks.items():

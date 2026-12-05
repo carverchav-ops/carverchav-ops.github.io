@@ -17,6 +17,7 @@ hidden = [
     "openbb_yfinance.models.equity_screener",
     "openbb_sec.models.company_filings",
     "openbb_cboe.models.options_chains",
+    "openbb_yfinance.models.options_chains",
     "openbb_fred.models.series",
     "appln.selftest",
     "appln.demo",
