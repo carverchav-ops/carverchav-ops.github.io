@@ -151,9 +151,30 @@ def _light_package(name: str) -> None:
     sys.modules[name] = pkg
 
 
+def _import_openbb_version() -> None:
+    """Import ``openbb_core.app.version`` without its git check.
+
+    That module runs ``git rev-parse`` with the package folder as the working
+    directory. In the frozen app that folder does not exist on disk, so on any
+    PC with git installed Windows refuses to start the process and the import
+    fails. Hide git for the duration of this one import.
+    """
+    if not getattr(sys, "frozen", False) or "openbb_core.app.version" in sys.modules:
+        return
+    import shutil
+
+    real_which = shutil.which
+    shutil.which = lambda cmd, *a, **k: None if cmd == "git" else real_which(cmd, *a, **k)
+    try:
+        importlib.import_module("openbb_core.app.version")
+    finally:
+        shutil.which = real_which
+
+
 def fetcher(kind: str):
     package, module, cls = FETCHERS[kind]
     with _import_lock:
+        _import_openbb_version()
         try:
             _light_package(package)
             mod = importlib.import_module(f"{package}.{module}")
