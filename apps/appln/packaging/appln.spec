@@ -41,7 +41,7 @@ datas += collect_data_files("certifi")
 excludes = [
     "tkinter", "matplotlib", "IPython", "jupyter", "notebook", "pytest",
     "plotly", "openbb_charting", "openbb_technical", "openbb_platform_api",
-    "scipy", "statsmodels", "sklearn", "uvicorn", "PyQt5", "PyQt6", "PySide2", "PySide6",
+    "pywry", "pytauri", "pytauri_plugins", "scipy", "statsmodels", "sklearn", "uvicorn", "PyQt5", "PyQt6", "PySide2", "PySide6",
 ]
 
 a = Analysis(

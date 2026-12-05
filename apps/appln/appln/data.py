@@ -157,10 +157,13 @@ def fetcher(kind: str):
         try:
             _light_package(package)
             mod = importlib.import_module(f"{package}.{module}")
-        except Exception:
+        except Exception as first:
             sys.modules.pop(package, None)
-            importlib.import_module(package)
-            mod = importlib.import_module(f"{package}.{module}")
+            try:
+                importlib.import_module(package)
+                mod = importlib.import_module(f"{package}.{module}")
+            except Exception:
+                raise first
     return getattr(mod, cls)
 
 

@@ -24,7 +24,7 @@ def run(report_path: str, online: bool) -> int:
             report["imports"][kind] = "ok"
         except Exception:
             ok = False
-            report["imports"][kind] = traceback.format_exc(limit=3)
+            report["imports"][kind] = traceback.format_exc()
     for mod in ("yfinance", "webview", "windows_toasts"):
         try:
             __import__(mod)
@@ -70,6 +70,10 @@ def run(report_path: str, online: bool) -> int:
                 report["online"][name] = f"ok ({size} rows, {time.time() - t:.1f}s)"
             except Exception as e:
                 report["online"][name] = f"FAILED {type(e).__name__}: {getattr(e, 'detail', '') or e}"
+                cause = e.__cause__ or e.__context__
+                if cause is not None:
+                    report.setdefault("tracebacks", {})[name] = "".join(
+                        traceback.format_exception(type(cause), cause, cause.__traceback__))
 
     report["ok"] = ok
     with open(report_path, "w", encoding="utf-8") as f:
