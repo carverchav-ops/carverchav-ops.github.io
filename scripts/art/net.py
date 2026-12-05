@@ -15,6 +15,7 @@ MIN_INTERVAL = {
     "query.wikidata.org": 1.0,
     "www.wikidata.org": 0.5,
     "commons.wikimedia.org": 0.5,
+    "en.wikipedia.org": 0.5,
 }
 DEFAULT_INTERVAL = 1.0
 

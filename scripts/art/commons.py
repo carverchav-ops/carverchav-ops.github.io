@@ -6,6 +6,10 @@ from bs4 import BeautifulSoup
 import net
 
 API = "https://commons.wikimedia.org/w/api.php"
+WIKIPEDIA_API = "https://en.wikipedia.org/w/api.php"
+# Wikimedia won't make thumbnails of files over this size ("Original too large
+# to thumbnail"), e.g. some gigapixel Google Art Project scans.
+MAX_THUMBNAILABLE_BYTES = 512 * 1024 * 1024
 GRID_WIDTH = 330    # Wikimedia standard thumbnail step closest to ~300px
 PAGE_WIDTH = 1280   # closest standard step to ~1200px
 
@@ -70,6 +74,7 @@ def imageinfo(filenames):
                 r["original"] = clean_url(ii.get("url"))
                 r["page"] = ii.get("descriptionurl")
                 r["width"], r["height"] = ii.get("width"), ii.get("height")
+                r["size"] = ii.get("size")
                 meta = ii.get("extmetadata") or {}
                 r["author"] = _credit_author(meta.get("Artist", {}).get("value"))
                 r["license"] = _text(meta.get("LicenseShortName", {}).get("value"))
@@ -77,4 +82,32 @@ def imageinfo(filenames):
         for n in chunk:
             key = n if n in res else n.replace("_", " ")
             out[n] = res.get(key)
+    return out
+
+
+def usable(info):
+    """True if Wikimedia can serve thumbnails of this file."""
+    return bool(info) and info.get("size") is not None and info["size"] <= MAX_THUMBNAILABLE_BYTES
+
+
+def page_images(titles):
+    """{enwiki title: lead image filename or None} from the English
+    Wikipedia article (the image its infobox shows)."""
+    out = {}
+    titles = list(titles)
+    for i in range(0, len(titles), 50):
+        chunk = titles[i:i + 50]
+        d = net.get_json(WIKIPEDIA_API, params={
+            "action": "query", "format": "json", "formatversion": "2",
+            "titles": "|".join(chunk), "prop": "pageimages", "piprop": "name",
+        })
+        q = d.get("query", {})
+        back = {}
+        for n in q.get("normalized", []):
+            back[n["to"]] = n["from"]
+        for p in q.get("pages", []):
+            src = back.get(p["title"], p["title"])
+            out[src] = p.get("pageimage")
+        for t in chunk:
+            out.setdefault(t, None)
     return out
